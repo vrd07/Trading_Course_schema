@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Course — Monorepo Schema</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #090c10;
+    --bg2: #0e1318;
+    --bg3: #141a22;
+    --border: #1e2a38;
+    --border2: #253345;
+    --text: #e2eaf5;
+    --muted: #4a6070;
+    --dim: #2a3a4a;
+
+    --apps: #3b82f6;
+    --apps-glow: rgba(59,130,246,0.15);
+    --packages: #a855f7;
+    --packages-glow: rgba(168,85,247,0.15);
+    --content: #10b981;
+    --content-glow: rgba(16,185,129,0.15);
+    --scripts: #f59e0b;
+    --scripts-glow: rgba(245,158,11,0.15);
+    --docs: #ef4444;
+    --docs-glow: rgba(239,68,68,0.15);
+    --root: #64748b;
+
+    --web: #60a5fa;
+    --admin: #93c5fd;
+    --ui: #c084fc;
+    --db: #e879f9;
+    --types: #f0abfc;
+    --free: #34d399;
+    --paid: #fb923c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    padding: 48px 40px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(30,42,56,0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30,42,56,0.4) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    gap: 24px;
+  }
+
+  .header-left {}
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(59,130,246,0.1);
+    border: 1px solid rgba(59,130,246,0.3);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #60a5fa;
+    margin-bottom: 12px;
+  }
+
+  .tag::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: #3b82f6;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #e2eaf5 0%, #60a5fa 50%, #a855f7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .stat-pill strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+    padding: 16px 20px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Main schema grid */
+  .schema-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .schema-grid.full {
+    grid-template-columns: 1fr;
+  }
+
+  /* Section blocks */
+  .section {
+    background: var(--bg2);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    transition: border-color 0.2s;
+  }
+
+  .section:hover {
+    border-color: var(--border2);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .section-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+  }
+
+  .section-icon {
+    width: 30px; height: 30px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .section-badge {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .section-body {
+    padding: 16px 18px;
+  }
+
+  /* Tree items */
+  .tree {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .tree-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    position: relative;
+  }
+
+  .tree-indent {
+    color: var(--dim);
+    flex-shrink: 0;
+    user-select: none;
+  }
+
+  .tree-name {
+    color: var(--text);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .tree-name.folder {
+    font-weight: 600;
+  }
+
+  .tree-name.file-ts { color: #60a5fa; }
+  .tree-name.file-sql { color: #34d399; }
+  .tree-name.file-mdx { color: #fb923c; }
+  .tree-name.file-json { color: #fbbf24; }
+  .tree-name.file-css { color: #c084fc; }
+  .tree-name.file-config { color: #94a3b8; }
+  .tree-name.folder-apps { color: var(--apps); }
+  .tree-name.folder-packages { color: var(--packages); }
+  .tree-name.folder-content { color: var(--content); }
+  .tree-name.folder-scripts { color: var(--scripts); }
+  .tree-name.folder-docs { color: var(--docs); }
+
+  .tree-desc {
+    color: var(--muted);
+    font-size: 10.5px;
+    margin-left: 8px;
+    flex: 1;
+  }
+
+  .tree-desc em {
+    color: #60a5fa;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .tree-arrow {
+    color: var(--dim);
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+
+  /* Sub-section within a section */
+  .subsection {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .subsection-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* Color accents per section */
+  .apps .section-header { border-bottom-color: rgba(59,130,246,0.2); }
+  .apps .section-header::before { background: var(--apps-glow); }
+  .apps .section-icon { background: rgba(59,130,246,0.15); color: var(--apps); }
+  .apps { border-color: rgba(59,130,246,0.2); }
+
+  .packages .section-header { border-bottom-color: rgba(168,85,247,0.2); }
+  .packages .section-header::before { background: var(--packages-glow); }
+  .packages .section-icon { background: rgba(168,85,247,0.15); color: var(--packages); }
+  .packages { border-color: rgba(168,85,247,0.2); }
+
+  .content-sec .section-header { border-bottom-color: rgba(16,185,129,0.2); }
+  .content-sec .section-header::before { background: var(--content-glow); }
+  .content-sec .section-icon { background: rgba(16,185,129,0.15); color: var(--content); }
+  .content-sec { border-color: rgba(16,185,129,0.2); }
+
+  .scripts-sec .section-header { border-bottom-color: rgba(245,158,11,0.2); }
+  .scripts-sec .section-header::before { background: var(--scripts-glow); }
+  .scripts-sec .section-icon { background: rgba(245,158,11,0.15); color: var(--scripts); }
+  .scripts-sec { border-color: rgba(245,158,11,0.2); }
+
+  .docs-sec .section-header { border-bottom-color: rgba(239,68,68,0.2); }
+  .docs-sec .section-header::before { background: var(--docs-glow); }
+  .docs-sec .section-icon { background: rgba(239,68,68,0.15); color: var(--docs); }
+  .docs-sec { border-color: rgba(239,68,68,0.2); }
+
+  .root-sec .section-header { border-bottom-color: rgba(100,116,139,0.2); }
+  .root-sec .section-icon { background: rgba(100,116,139,0.15); color: var(--root); }
+  .root-sec { border-color: rgba(100,116,139,0.2); }
+
+  /* Critical files callout */
+  .critical-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: rgba(239,68,68,0.06);
+    border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 8px;
+  }
+
+  .critical-box h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ef4444;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .critical-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 11px;
+  }
+
+  .critical-item:last-child { margin-bottom: 0; }
+
+  .critical-file {
+    color: #fca5a5;
+    font-weight: 600;
+    flex-shrink: 0;
+    min-width: 260px;
+  }
+
+  .critical-why {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+
+  /* Tooling row */
+  .tooling-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .tool-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .tool-chip .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+
+  /* Bottom summary bar */
+  .summary-bar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .summary-card {
+    padding: 14px 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+  }
+
+  .summary-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .summary-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 16px 0;
+  }
+
+  .badge-free {
+    background: rgba(52,211,153,0.15);
+    color: #34d399;
+    border: 1px solid rgba(52,211,153,0.3);
+  }
+
+  .badge-paid {
+    background: rgba(251,146,60,0.15);
+    color: #fb923c;
+    border: 1px solid rgba(251,146,60,0.3);
+  }
+
+  .badge-optional {
+    background: rgba(100,116,139,0.15);
+    color: #94a3b8;
+    border: 1px solid rgba(100,116,139,0.3);
+  }
+
+  .badge-core {
+    background: rgba(59,130,246,0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(59,130,246,0.3);
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .three-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .span2 { grid-column: span 2; }
+
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="tag">Monorepo Architecture</div>
+      <h1>trading-course/</h1>
+      <div class="subtitle">Turborepo + pnpm workspaces — production-grade, scales from MVP to enterprise</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-pill"><strong>~250</strong> total files</div>
+      <div class="stat-pill"><strong>88</strong> MDX lessons</div>
+      <div class="stat-pill"><strong>5</strong> workspace packages</div>
+      <div class="stat-pill"><strong>$0</strong> hosting cost</div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> apps/ — Deployable applications</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div> packages/ — Shared libraries</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> content/ — MDX lesson files</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> scripts/ — Developer tooling</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> docs/ — Planning documents</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>.ts file</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>.sql file</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fb923c"></div>.mdx file</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div>.json file</div>
+  </div>
+
+  <!-- Row 1: apps/ (full width) -->
+  <div style="margin-bottom:16px">
+    <div class="section apps">
+      <div class="section-header">
+        <div class="section-icon">📦</div>
+        <div>
+          <div class="section-title" style="color:var(--apps)">apps/</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">Deployable applications — web frontend + admin dashboard</div>
+        </div>
+        <div class="section-badge badge-core">2 apps</div>
+      </div>
+      <div class="section-body">
+        <div class="two-col">
+
+          <!-- apps/web -->
+          <div>
+            <div class="subsection-label" style="color:var(--web)">📂 apps/web/ — Next.js 14 (App Router)</div>
+            <div class="tree">
+              <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:var(--web)">app/</span></div>
+
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">(marketing)/</span><span class="tree-desc">Landing, pricing, blog — no auth</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">page.tsx</span><span class="tree-desc">Landing page /</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">pricing/page.tsx</span><span class="tree-desc">Pricing + plan comparison</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  └─ </span><span class="tree-name file-ts">blog/[slug]/page.tsx</span><span class="tree-desc">SEO blog posts</span></div>
+
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">(auth)/</span><span class="tree-desc">Login, signup, reset password</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">login/page.tsx</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  └─ </span><span class="tree-name file-ts">signup/page.tsx</span></div>
+
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">(dashboard)/</span><span class="tree-desc">Authenticated user area</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">dashboard/page.tsx</span><span class="tree-desc">Progress, streak, scores</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">profile/page.tsx</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  └─ </span><span class="tree-name file-ts">certificates/page.tsx</span></div>
+
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">(course)/</span><span class="tree-desc">Course content area</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  └─ </span><span class="tree-name file-ts">learn/[module]/[unit]/[lesson]/page.tsx</span></div>
+
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">api/</span><span class="tree-desc">Server-side API routes</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">auth/callback/route.ts</span><span class="tree-desc">Supabase OAuth</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">stripe/checkout/route.ts</span><span class="tree-desc"><em>Creates Stripe session</em></span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">stripe/webhook/route.ts</span><span class="tree-desc"><em>Payment events handler</em></span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-ts">progress/complete/route.ts</span><span class="tree-desc">Mark lesson complete</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  └─ </span><span class="tree-name file-ts">quiz/submit/route.ts</span><span class="tree-desc">Save quiz score</span></div>
+
+              <div class="tree-item"><span class="tree-indent">│  └─ </span><span class="tree-name file-ts" style="color:#ef4444">middleware.ts</span><span class="tree-desc"><em>⚡ Auth guard + paywall</em></span></div>
+
+              <div class="divider"></div>
+
+              <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder">components/</span></div>
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">animations/</span><span class="tree-desc">GSAP + D3 + Framer Motion</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name folder">charts/</span><span class="tree-desc">CandlestickChart, MA, Bollinger…</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name folder">concepts/</span><span class="tree-desc">Pyramid, StopHunt, WyckoffSchematic…</span></div>
+              <div class="tree-item"><span class="tree-indent">│  │  └─ </span><span class="tree-name folder">formulas/</span><span class="tree-desc">FormulaReveal, KaTeX components</span></div>
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">exercises/</span><span class="tree-desc">TrendlineDrawer, PatternID, PythonEx</span></div>
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">quiz/</span><span class="tree-desc">QuizBlock, Question, Feedback, Score</span></div>
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">dashboard/</span><span class="tree-desc">Progress, Streak, Activity widgets</span></div>
+              <div class="tree-item"><span class="tree-indent">│  └─ </span><span class="tree-name folder">marketing/</span><span class="tree-desc">Hero, Pricing, Testimonials, CTA</span></div>
+
+              <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder">hooks/</span><span class="tree-desc">useUser, useProgress, useQuiz, useStreak</span></div>
+              <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder">lib/</span><span class="tree-desc">supabase/, stripe/, mdx/, utils/</span></div>
+              <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder">config/</span><span class="tree-desc">navigation, site metadata, tier gates</span></div>
+              <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder">public/</span><span class="tree-desc">images/, fonts/, lottie/ animations</span></div>
+              <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">next.config.ts</span></div>
+              <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name file-config">tailwind.config.ts</span></div>
+            </div>
+          </div>
+
+          <!-- apps/admin -->
+          <div>
+            <div class="subsection-label" style="color:var(--admin)">📂 apps/admin/ — Admin Dashboard</div>
+            <div class="tree">
+              <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder">app/</span></div>
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name file-ts">page.tsx</span><span class="tree-desc">Overview stats</span></div>
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name file-ts">users/page.tsx</span><span class="tree-desc">User management table</span></div>
+              <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name file-ts">content/page.tsx</span><span class="tree-desc">Lesson content manager</span></div>
+              <div class="tree-item"><span class="tree-indent">│  └─ </span><span class="tree-name file-ts">revenue/page.tsx</span><span class="tree-desc">Stripe revenue dashboard</span></div>
+              <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name file-config">next.config.ts</span></div>
+            </div>
+
+            <div class="section-badge badge-optional" style="margin-top:10px;display:inline-block">Phase 4 — Optional</div>
+
+            <div class="divider"></div>
+
+            <!-- API Flow diagram within admin col -->
+            <div class="subsection-label" style="color:#60a5fa;margin-top:4px">⚡ Payment Flow (API Routes)</div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:12px;font-size:10.5px;line-height:2;">
+              <div style="color:#94a3b8">User clicks Upgrade</div>
+              <div style="color:var(--dim);padding-left:8px">↓</div>
+              <div style="color:#60a5fa">POST /api/stripe/checkout</div>
+              <div style="color:var(--dim);padding-left:8px">↓</div>
+              <div style="color:#94a3b8">Stripe Hosted Checkout Page</div>
+              <div style="color:var(--dim);padding-left:8px">↓</div>
+              <div style="color:#34d399">POST /api/stripe/webhook</div>
+              <div style="color:var(--dim);padding-left:8px">↓ verify signature</div>
+              <div style="color:#a855f7">Supabase: update subscriptions</div>
+              <div style="color:var(--dim);padding-left:8px">↓</div>
+              <div style="color:#fb923c">Content unlocked for user ✓</div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Middleware guard -->
+            <div class="subsection-label" style="color:#ef4444;margin-top:4px">🛡️ middleware.ts — Every Request</div>
+            <div style="background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.2);border-radius:6px;padding:12px;font-size:10.5px;line-height:1.9;">
+              <div style="color:#94a3b8">Request hits any route</div>
+              <div style="color:var(--dim);padding-left:8px">↓</div>
+              <div style="color:#fca5a5">Is user logged in?</div>
+              <div style="color:var(--dim);padding-left:8px">↓ No → redirect /login</div>
+              <div style="color:#fca5a5">Is lesson free or paid?</div>
+              <div style="color:var(--dim);padding-left:8px">↓ Paid + free user → redirect /upgrade</div>
+              <div style="color:#34d399">Allow request ✓</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: packages + content -->
+  <div class="two-col" style="margin-bottom:16px">
+
+    <!-- packages/ -->
+    <div class="section packages">
+      <div class="section-header">
+        <div class="section-icon">🧩</div>
+        <div>
+          <div class="section-title" style="color:var(--packages)">packages/</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">Shared libraries used across all apps</div>
+        </div>
+        <div class="section-badge" style="background:rgba(168,85,247,0.15);color:#a855f7;border:1px solid rgba(168,85,247,0.3)">3 packages</div>
+      </div>
+      <div class="section-body">
+        <div class="tree">
+
+          <!-- ui -->
+          <div class="subsection-label" style="color:var(--ui)">📂 packages/ui/ — Shared Component Library</div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">Button.tsx</span><span class="tree-desc">primary, secondary, ghost variants</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">Card.tsx</span><span class="tree-desc">Container with variants</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">Badge.tsx</span><span class="tree-desc">Free / Pro / New labels</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">Modal.tsx</span><span class="tree-desc">Reusable modal + backdrop</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">Toast.tsx</span><span class="tree-desc">Notification toasts</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">Skeleton.tsx</span><span class="tree-desc">Loading placeholders</span></div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name file-ts">ProgressRing.tsx</span><span class="tree-desc">Circular progress indicator</span></div>
+
+          <div class="divider"></div>
+
+          <!-- db -->
+          <div class="subsection-label" style="color:var(--db)">📂 packages/db/ — Database Layer</div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder">prisma/</span></div>
+          <div class="tree-item"><span class="tree-indent">│  └─ </span><span class="tree-name file-config">schema.prisma</span><span class="tree-desc"><em>Full DB schema — all tables</em></span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder">supabase/</span></div>
+          <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name folder">migrations/</span></div>
+          <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-sql">001_initial_schema.sql</span></div>
+          <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-sql">002_rls_policies.sql</span><span class="tree-desc"><em>⚡ Content paywall</em></span></div>
+          <div class="tree-item"><span class="tree-indent">│  │  ├─ </span><span class="tree-name file-sql">003_stripe_tables.sql</span></div>
+          <div class="tree-item"><span class="tree-indent">│  │  └─ </span><span class="tree-name file-sql">004_certificates.sql</span></div>
+          <div class="tree-item"><span class="tree-indent">│  └─ </span><span class="tree-name file-sql">seed.sql</span><span class="tree-desc">Dev test data</span></div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name folder">queries/</span><span class="tree-desc">users, progress, quiz, subscriptions</span></div>
+
+          <div class="divider"></div>
+
+          <!-- DB Tables -->
+          <div class="subsection-label" style="color:var(--db)">🗄️ Supabase Tables</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:10px;">
+              <div style="color:#e879f9;font-weight:700;margin-bottom:4px">users_profile</div>
+              <div style="color:var(--muted)">id, tier, avatar, created_at</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:10px;">
+              <div style="color:#e879f9;font-weight:700;margin-bottom:4px">user_progress</div>
+              <div style="color:var(--muted)">user_id, lesson_id, completed_at</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:10px;">
+              <div style="color:#e879f9;font-weight:700;margin-bottom:4px">quiz_attempts</div>
+              <div style="color:var(--muted)">user_id, lesson_id, score, passed</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:10px;">
+              <div style="color:#e879f9;font-weight:700;margin-bottom:4px">subscriptions</div>
+              <div style="color:var(--muted)">user_id, stripe_id, tier, status</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:10px;">
+              <div style="color:#e879f9;font-weight:700;margin-bottom:4px">purchases</div>
+              <div style="color:var(--muted)">user_id, product, amount, date</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:10px;">
+              <div style="color:#e879f9;font-weight:700;margin-bottom:4px">certificates</div>
+              <div style="color:var(--muted)">user_id, module, issued_at, url</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- types -->
+          <div class="subsection-label" style="color:var(--types)">📂 packages/types/ — Shared TypeScript Types</div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">database.ts</span><span class="tree-desc">Generated Supabase types</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">lesson.ts</span><span class="tree-desc">LessonMeta, UnitMeta, LessonContent</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">user.ts</span><span class="tree-desc">UserProfile, UserTier, SubscriptionStatus</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">quiz.ts</span><span class="tree-desc">QuizQuestion, QuizAttempt, QuizResult</span></div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name file-ts">stripe.ts</span><span class="tree-desc">Webhook event types</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- content/ -->
+    <div class="section content-sec">
+      <div class="section-header">
+        <div class="section-icon">📚</div>
+        <div>
+          <div class="section-title" style="color:var(--content)">content/</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">Git-based CMS — all 88 MDX lesson files</div>
+        </div>
+        <div class="section-badge badge-core">88 lessons</div>
+      </div>
+      <div class="section-body">
+        <div class="tree">
+
+          <!-- MDX frontmatter example -->
+          <div class="subsection-label">📄 MDX Frontmatter Structure</div>
+          <div style="background:var(--bg3);border:1px solid rgba(16,185,129,0.2);border-radius:6px;padding:12px;font-size:10.5px;line-height:1.8;margin-bottom:12px;">
+            <div style="color:#6b7280">---</div>
+            <div><span style="color:#34d399">title</span><span style="color:#6b7280">: </span><span style="color:#fb923c">"What is Forex?"</span></div>
+            <div><span style="color:#34d399">unit</span><span style="color:#6b7280">: </span><span style="color:#60a5fa">1</span></div>
+            <div><span style="color:#34d399">lesson</span><span style="color:#6b7280">: </span><span style="color:#60a5fa">1</span></div>
+            <div><span style="color:#34d399">tier</span><span style="color:#6b7280">: </span><span style="color:#34d399">"free"</span><span style="color:#6b7280"> ← or "paid"</span></div>
+            <div><span style="color:#34d399">estimatedMinutes</span><span style="color:#6b7280">: </span><span style="color:#60a5fa">9</span></div>
+            <div><span style="color:#34d399">animationComponent</span><span style="color:#6b7280">: </span><span style="color:#c084fc">"GlobalFlowMap"</span></div>
+            <div style="color:#6b7280">---</div>
+            <div style="margin-top:6px;color:#94a3b8">&lt;<span style="color:#34d399">AnimatedCandlestickChart</span> /&gt;</div>
+            <div style="color:#94a3b8">&lt;<span style="color:#34d399">InteractiveExercise</span> <span style="color:#60a5fa">id</span>=<span style="color:#fb923c">"bid-ask-drag"</span> /&gt;</div>
+            <div style="color:#94a3b8">&lt;<span style="color:#34d399">QuizBlock</span> <span style="color:#60a5fa">questionIds</span>={[<span style="color:#fb923c">"q1","q2","q3"</span>]} /&gt;</div>
+          </div>
+
+          <!-- Beginner module -->
+          <div class="subsection-label"><span style="color:#34d399">🟢 beginner/</span> <span class="section-badge badge-free" style="font-size:9px;padding:1px 6px">FREE — 28 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-json">_meta.json</span><span class="tree-desc">Module metadata + tier</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#34d399">unit-1-how-forex-works/</span></div>
+          <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name file-mdx">1.1-what-is-forex.mdx</span></div>
+          <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name file-mdx">1.2-who-are-the-players.mdx</span></div>
+          <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name file-mdx">1.3-how-currency-pairs-work.mdx</span></div>
+          <div class="tree-item"><span class="tree-indent">│  ├─ </span><span class="tree-name file-mdx">1.4-bid-ask-spread.mdx</span></div>
+          <div class="tree-item"><span class="tree-indent">│  └─ </span><span class="tree-name file-mdx">1.5-forex-market-sessions.mdx</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#34d399">unit-2-reading-forex-charts/</span><span class="tree-desc">6 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#34d399">unit-3-core-indicators/</span><span class="tree-desc">6 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#34d399">unit-4-chart-patterns/</span><span class="tree-desc">5 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name folder" style="color:#34d399">unit-5-first-trade/</span><span class="tree-desc">6 lessons</span></div>
+
+          <div class="divider"></div>
+
+          <!-- Intermediate -->
+          <div class="subsection-label"><span style="color:#fb923c">🔵 intermediate/</span> <span class="section-badge badge-paid" style="font-size:9px;padding:1px 6px">PAID — 30 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#fb923c">unit-6-market-structure/</span><span class="tree-desc">6 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#fb923c">unit-7-smart-money-concepts/</span><span class="tree-desc">7 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#fb923c">unit-8-multi-timeframe/</span><span class="tree-desc">5 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#fb923c">unit-9-risk-management/</span><span class="tree-desc">6 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name folder" style="color:#fb923c">unit-10-trading-system/</span><span class="tree-desc">6 lessons</span></div>
+
+          <div class="divider"></div>
+
+          <!-- Advanced -->
+          <div class="subsection-label"><span style="color:#f87171">🔴 advanced/</span> <span class="section-badge badge-paid" style="font-size:9px;padding:1px 6px">PAID — 30 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#f87171">unit-11-institutional-order-flow/</span><span class="tree-desc">6 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#f87171">unit-12-macro-fundamental/</span><span class="tree-desc">6 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#f87171">unit-13-algorithmic-trading/</span><span class="tree-desc">7 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name folder" style="color:#f87171">unit-14-quant-strategies/</span><span class="tree-desc">6 lessons</span></div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name folder" style="color:#f87171">unit-15-professional-operations/</span><span class="tree-desc">5 lessons</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: scripts + docs + root -->
+  <div class="three-col" style="margin-bottom:16px">
+
+    <!-- scripts/ -->
+    <div class="section scripts-sec">
+      <div class="section-header">
+        <div class="section-icon">⚙️</div>
+        <div>
+          <div class="section-title" style="color:var(--scripts)">scripts/</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">Developer utility tooling</div>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="tree">
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">seed-db.ts</span></div>
+          <div class="tree-desc" style="padding-left:20px;margin-bottom:6px">Populate local Supabase with test data</div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">generate-types.ts</span></div>
+          <div class="tree-desc" style="padding-left:20px;margin-bottom:6px">Supabase schema → TypeScript types</div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">validate-content.ts</span></div>
+          <div class="tree-desc" style="padding-left:20px;margin-bottom:6px">Check all MDX frontmatter is valid</div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-ts">check-quiz-answers.ts</span></div>
+          <div class="tree-desc" style="padding-left:20px;margin-bottom:6px">Validate all quiz answer keys exist</div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name file-ts">generate-sitemap.ts</span></div>
+          <div class="tree-desc" style="padding-left:20px">Auto-build sitemap.xml from MDX files</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- docs/ -->
+    <div class="section docs-sec">
+      <div class="section-header">
+        <div class="section-icon">📋</div>
+        <div>
+          <div class="section-title" style="color:var(--docs)">docs/</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">All planning documents — Phase 0</div>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="tree">
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">PRD.md</span><span class="tree-desc">Product requirements doc</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">DATABASE_SCHEMA.md</span><span class="tree-desc">All tables documented</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">API_SPEC.md</span><span class="tree-desc">Every route documented</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">ANIMATION_STORYBOARDS.md</span><span class="tree-desc">Animation briefs</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">DESIGN_SYSTEM.md</span><span class="tree-desc">Colors, fonts, spacing</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">CONTENT_STYLE_GUIDE.md</span><span class="tree-desc">Lesson writing rules</span></div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name file-config">DEPLOYMENT.md</span><span class="tree-desc">Step-by-step deploy guide</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- root -->
+    <div class="section root-sec">
+      <div class="section-header">
+        <div class="section-icon">🗂️</div>
+        <div>
+          <div class="section-title" style="color:var(--root)">Root Config Files</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">Monorepo-level configuration</div>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="tree">
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-json">turbo.json</span><span class="tree-desc">Turborepo pipeline config</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-yaml">pnpm-workspace.yaml</span><span class="tree-desc">Declares all packages</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">.env.example</span><span class="tree-desc">All env vars documented</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">.eslintrc.js</span><span class="tree-desc">Shared lint rules</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">.prettierrc</span><span class="tree-desc">Shared formatting rules</span></div>
+          <div class="tree-item"><span class="tree-indent">├─ </span><span class="tree-name file-config">tsconfig.json</span><span class="tree-desc">Root TS config (base)</span></div>
+          <div class="tree-item"><span class="tree-indent">└─ </span><span class="tree-name file-config">README.md</span><span class="tree-desc">Setup + overview</span></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="subsection-label">🚀 CI/CD Pipeline (.github/)</div>
+        <div style="font-size:10.5px;line-height:1.9;color:var(--muted)">
+          <div>Push → <span style="color:#60a5fa">ci.yml</span> runs lint + typecheck</div>
+          <div>PR open → <span style="color:#60a5fa">deploy-preview.yml</span> → Vercel preview</div>
+          <div>Merge to main → <span style="color:#34d399">migrate.yml</span> → DB migrations</div>
+          <div>→ Vercel auto-deploys production</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Critical files -->
+  <div class="critical-box" style="margin-bottom:16px">
+    <h4>⚡ 3 Most Critical Files — Get These Right First</h4>
+    <div class="critical-item">
+      <div class="critical-file">apps/web/app/middleware.ts</div>
+      <div class="critical-why">Every single page request passes through here. Controls auth guard AND paywall. Wrong logic = content exposed for free OR paying users locked out.</div>
+    </div>
+    <div class="critical-item">
+      <div class="critical-file">packages/db/supabase/migrations/002_rls_policies.sql</div>
+      <div class="critical-why">Row Level Security — second layer of content protection. Even if middleware is bypassed, the DB itself blocks free users from querying paid lesson data.</div>
+    </div>
+    <div class="critical-item">
+      <div class="critical-file">apps/web/lib/mdx/components.ts</div>
+      <div class="critical-why">Maps MDX component names → React components. Every animation and exercise in every lesson depends on this file. A missing mapping = broken lesson.</div>
+    </div>
+  </div>
+
+  <!-- Summary bar -->
+  <div class="summary-bar">
+    <div class="summary-card">
+      <div class="summary-num" style="color:#3b82f6">~95</div>
+      <div class="summary-label">apps/web files</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:#a855f7">~43</div>
+      <div class="summary-label">package files</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:#10b981">88</div>
+      <div class="summary-label">MDX lessons</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:#f59e0b">5</div>
+      <div class="summary-label">dev scripts</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:#ef4444">7</div>
+      <div class="summary-label">planning docs</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="background:linear-gradient(135deg,#3b82f6,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">~250</div>
+      <div class="summary-label">total files</div>
+    </div>
+  </div>
+
+  <!-- Tooling row -->
+  <div class="tooling-row">
+    <div style="font-size:10px;color:var(--muted);align-self:center;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;">Tooling Stack:</div>
+    <div class="tool-chip"><div class="dot" style="background:#3b82f6"></div>Next.js 14</div>
+    <div class="tool-chip"><div class="dot" style="background:#a855f7"></div>Turborepo</div>
+    <div class="tool-chip"><div class="dot" style="background:#06b6d4"></div>Supabase</div>
+    <div class="tool-chip"><div class="dot" style="background:#635bff"></div>Stripe</div>
+    <div class="tool-chip"><div class="dot" style="background:#06b6d4"></div>TypeScript</div>
+    <div class="tool-chip"><div class="dot" style="background:#38bdf8"></div>Tailwind CSS</div>
+    <div class="tool-chip"><div class="dot" style="background:#ff6b6b"></div>GSAP</div>
+    <div class="tool-chip"><div class="dot" style="background:#f97316"></div>D3.js</div>
+    <div class="tool-chip"><div class="dot" style="background:#ec4899"></div>Framer Motion</div>
+    <div class="tool-chip"><div class="dot" style="background:#white"></div>Vercel</div>
+    <div class="tool-chip"><div class="dot" style="background:#34d399"></div>pnpm</div>
+  </div>
+
+</div>
+</body>
+</html>
